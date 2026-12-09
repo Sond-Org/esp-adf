@@ -252,7 +252,11 @@ audio_pipeline_handle_t audio_pipeline_init(audio_pipeline_cfg_t *config)
             (pipeline->lock = mutex_create())
         );
 
-    AUDIO_MEM_CHECK(TAG, _success, return NULL);
+    AUDIO_MEM_CHECK(TAG, _success, {
+        // The pipeline is allocated when only its mutex failed.
+        audio_free(pipeline);
+        return NULL;
+    });
     STAILQ_INIT(&pipeline->el_list);
     STAILQ_INIT(&pipeline->rb_list);
 
