@@ -1024,7 +1024,12 @@ audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
     el->events_type = EVENTS_TYPE_Q;
     return el;
 _element_init_failed:
-    audio_element_set_uri(el, NULL);
+    // Not audio_element_set_uri(): it takes el->lock, which is NULL when mutex_create() (internal RAM,
+    // while the element itself is in PSRAM) or the tag before it failed. Nothing has set a URI yet.
+    if (el->info.uri) {
+        audio_free(el->info.uri);
+        el->info.uri = NULL;
+    }
     if (el->lock) {
         mutex_destroy(el->lock);
     }
